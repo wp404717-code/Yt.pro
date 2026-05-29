@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>YT Pro — Sin Anuncios</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0d0d0d; --surface:#161616; --surface2:#1f1f1f;
+  --border:#2c2c2c; --accent:#ff0000; --text:#f1f1f1;
+  --muted:#717171; --green:#00c853; --yellow:#ffd600;
+  --red:#ff1744; --blue:#448aff; --radius:12px; --radius-sm:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;}
+body{display:flex;flex-direction:column;}
+
+.header{flex-shrink:0;background:var(--bg);border-bottom:1px solid var(--border);padding:10px 12px;display:flex;align-items:center;gap:8px;z-index:200;}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:20px;color:var(--accent);display:flex;align-items:center;gap:5px;flex-shrink:0;}
+.search-wrap{flex:1;display:flex;align-items:center;background:var(--surface2);border:1.5px solid var(--border);border-radius:100px;padding:7px 14px;gap:8px;transition:border-color .2s;}
+.search-wrap:focus-within{border-color:var(--accent);}
+.search-wrap input{flex:1;background:none;border:none;outline:none;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;}
+.search-wrap input::placeholder{color:var(--muted);}
+.search-wrap button{background:none;border:none;cursor:pointer;color:var(--muted);display:flex;align-items:center;}
+
+.tabs{flex-shrink:0;display:flex;gap:6px;padding:8px 12px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--border);background:var(--bg);}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{background:var(--surface2);border:1.5px solid var(--border);color:var(--muted);padding:6px 14px;border-radius:100px;font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:all .2s;flex-shrink:0;font-family:'DM Sans',sans-serif;}
+.tab.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;}
+
+.scroll-area{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;}
+.scroll-area::-webkit-scrollbar{width:3px;}
+.scroll-area::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+.view{display:none;padding:12px 12px 40px;}
+.view.active{display:block;}
+
+.video-card{cursor:pointer;margin-bottom:16px;transition:opacity .15s;}
+.video-card:active{opacity:.7;}
+.thumb-wrap{position:relative;border-radius:var(--radius);overflow:hidden;background:var(--surface2);aspect-ratio:16/9;width:100%;}
+.thumb-wrap img{width:100%;height:100%;object-fit:cover;display:block;}
+.dur-tag{position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.85);color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:5px;}
+.no-ads-tag{position:absolute;top:6px;left:6px;background:rgba(0,200,83,.92);color:#000;font-size:9px;font-weight:800;padding:2px 7px;border-radius:5px;}
+.card-bottom{display:flex;gap:10px;margin-top:8px;align-items:flex-start;}
+.ch-ava{width:34px;height:34px;border-radius:50%;background:var(--surface2);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--text);}
+.card-text{flex:1;min-width:0;}
+.card-title{font-size:13px;font-weight:600;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:3px;}
+.card-sub{color:var(--muted);font-size:11px;}
+
+.player-overlay{display:none;position:fixed;inset:0;z-index:9999;background:#000;flex-direction:column;}
+.player-overlay.active{display:flex;}
+.top-bar{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#000;flex-shrink:0;}
+.back-btn{background:rgba(255,255,255,.1);border:none;color:#fff;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+.back-btn:active{background:rgba(255,255,255,.25);}
+.top-title{flex:1;font-size:13px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.no-ads-pill{background:rgba(0,200,83,.18);border:1px solid rgba(0,200,83,.35);color:var(--green);font-size:10px;font-weight:700;padding:3px 10px;border-radius:100px;flex-shrink:0;}
+
+.frame-wrap{width:100%;background:#000;flex-shrink:0;position:relative;}
+#ytFrame{width:100%;display:block;border:none;background:#000;}
+#playerError{display:none;width:100%;background:#111;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;}
+#playerError.show{display:flex;}
+
+.player-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);padding:14px 12px 30px;}
+.player-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;line-height:1.4;margin-bottom:10px;}
+.action-row{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+.pill{display:flex;align-items:center;gap:5px;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:100px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;}
+.pill.red{background:rgba(255,0,0,.12);border-color:rgba(255,0,0,.3);color:var(--accent);}
+.ch-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:12px;}
+.ch-big-ava{width:40px;height:40px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;flex-shrink:0;}
+.ch-name{font-weight:600;font-size:13px;}
+.ch-meta{color:var(--muted);font-size:11px;}
+.desc-box{background:var(--surface);border-radius:var(--radius-sm);padding:12px;font-size:12px;line-height:1.7;color:var(--muted);cursor:pointer;overflow:hidden;max-height:75px;transition:max-height .4s ease;position:relative;}
+.desc-box::after{content:'▼ Ver más';display:block;font-size:11px;color:var(--blue);font-weight:600;margin-top:4px;}
+.desc-box.open{max-height:500px;}
+.desc-box.open::after{content:'▲ Ver menos';}
+.related-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin:16px 0 10px;}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;}
+.card h3{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:12px;}
+.flabel{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;}
+.finput{width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:border-color .2s;margin-bottom:10px;}
+.finput:focus{border-color:var(--accent);}
+.btn-red{width:100%;background:var(--accent);border:none;color:#fff;padding:13px;border-radius:100px;font-family:'Syne',sans-serif;font-weight:700;font-size:14px;cursor:pointer;transition:opacity .2s,transform .15s;}
+.btn-red:active{transform:scale(.97);opacity:.9;}
+
+.score-center{text-align:center;padding:10px 0 4px;}
+.score-svg{display:inline-block;position:relative;width:100px;height:100px;margin-bottom:6px;}
+.score-svg svg{position:absolute;top:0;left:0;transform:rotate(-90deg);}
+.score-svg .snum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:30px;font-weight:800;}
+.score-tag{font-size:12px;color:var(--muted);}
+.check-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;}
+.check-box{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 11px;}
+.check-box .cl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;}
+.check-box .cv{font-size:12px;font-weight:600;color:var(--text);margin-bottom:3px;}
+.check-box .cs{font-size:11px;}
+.ok{color:var(--green);}.wn{color:var(--yellow);}.bd{color:var(--red);}
+.thumb-prev{border-radius:var(--radius-sm);overflow:hidden;aspect-ratio:16/9;background:var(--surface2);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;margin-top:8px;}
+.thumb-prev img{width:100%;height:100%;object-fit:cover;display:block;}
+
+.comp-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:10px;cursor:pointer;transition:border-color .2s,transform .15s;}
+.comp-card:active{transform:scale(.98);}
+.t-pill{font-size:10px;font-weight:700;padding:3px 9px;border-radius:100px;}
+.t-high{background:rgba(255,23,68,.12);border:1px solid rgba(255,23,68,.3);color:var(--red);}
+.t-med{background:rgba(255,214,0,.12);border:1px solid rgba(255,214,0,.3);color:var(--yellow);}
+.t-low{background:rgba(0,200,83,.12);border:1px solid rgba(0,200,83,.3);color:var(--green);}
+.met-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;}
+.met-box{background:var(--surface2);border-radius:7px;padding:7px;text-align:center;}
+.mv{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;}
+.ml{font-size:9px;color:var(--muted);text-transform:uppercase;}
+
+.loader{display:none;text-align:center;padding:40px 20px;color:var(--muted);font-size:13px;}
+.loader.on{display:block;}
+.spin{width:30px;height:30px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite;margin:0 auto 12px;}
+@keyframes sp{to{transform:rotate(360deg);}}
+.empty{text-align:center;padding:50px 20px;color:var(--muted);}
+.empty .ei{font-size:44px;margin-bottom:12px;}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--surface2);border:1px solid var(--border);border-radius:100px;padding:10px 20px;font-size:12px;font-weight:600;color:var(--text);transition:transform .3s;z-index:99999;white-space:nowrap;box-shadow:0 8px 40px rgba(0,0,0,.6);pointer-events:none;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.hide{display:none !important;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="var(--accent)"><path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0C.488 3.45.029 5.804 0 12c.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0C23.512 20.55 23.971 18.196 24 12c-.029-6.185-.484-8.549-4.385-8.816zM9 16V8l8 4-8 4z"/></svg>
+    YT Pro
+  </div>
+  <div class="search-wrap">
+    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input id="searchInput" type="text" placeholder="Buscar en YouTube..."/>
+    <button onclick="doSearch()">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    </button>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('inicio')">▶ Inicio</button>
+  <button class="tab" onclick="switchTab('seo')">📊 Analizar SEO</button>
+  <button class="tab" onclick="switchTab('comp')">🔥 Competencia</button>
+</div>
+
+<div class="scroll-area" id="scrollArea">
+
+  <div class="view active" id="view-inicio">
+    <div class="loader" id="ld-inicio"><div class="spin"></div>Cargando videos...</div>
+    <div id="videoList">
+      <div class="empty"><div class="ei">▶️</div><p>Busca cualquier video<br>sin anuncios.</p></div>
+    </div>
+  </div>
+
+  <div class="view" id="view-seo">
+    <div class="card">
+      <h3>🔍 Analizar Video</h3>
+      <div class="flabel">URL o ID del video</div>
+      <input class="finput" id="seoInput" placeholder="youtube.com/watch?v=... o ID"/>
+      <button class="btn-red" onclick="doSEO()">Analizar</button>
+    </div>
+    <div class="loader" id="ld-seo"><div class="spin"></div>Analizando...</div>
+    <div id="seoOut" class="hide">
+      <div class="card">
+        <div class="score-center">
+          <div class="score-svg">
+            <svg width="100" height="100" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="42" fill="none" stroke="var(--surface2)" stroke-width="10"/>
+              <circle id="sArc" cx="50" cy="50" r="42" fill="none" stroke="var(--green)" stroke-width="10"
+                stroke-dasharray="263.9" stroke-dashoffset="263.9" stroke-linecap="round" style="transition:stroke-dashoffset .8s,stroke .5s"/>
+            </svg>
+            <div class="snum" id="sNum" style="color:var(--green)">0</div>
+          </div>
+          <div class="score-tag" id="sTag">—</div>
+        </div>
+      </div>
+      <div class="check-grid" id="checkGrid"></div>
+      <div class="card">
+        <h3>🖼️ Miniatura</h3>
+        <div class="thumb-prev" id="thumbPrev">Sin miniatura</div>
+        <div id="thumbTip" style="margin-top:9px;font-size:11px;color:var(--muted);line-height:1.7;"></div>
+      </div>
+      <div class="card">
+        <h3>📋 Datos</h3>
+        <div id="vData" style="font-size:12px;line-height:1.9;color:var(--muted);"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="view" id="view-comp">
+    <div class="card">
+      <h3>🔥 Analizar Competencia</h3>
+      <div class="flabel">Palabra clave o tema</div>
+      <input class="finput" id="compInput" placeholder="Ej: recetas saludables"/>
+      <button class="btn-red" onclick="doComp()">Analizar</button>
+    </div>
+    <div class="loader" id="ld-comp"><div class="spin"></div>Buscando...</div>
+    <div id="compOut"></div>
+  </div>
+
+</div>
+
+<div class="player-overlay" id="playerOverlay">
+  <div class="top-bar">
+    <button class="back-btn" onclick="closePlayer()">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </button>
+    <div class="top-title" id="topTitle">Cargando...</div>
+    <div class="no-ads-pill">🛡 Sin anuncios</div>
+  </div>
+
+  <div class="frame-wrap" id="frameWrap">
+    <iframe id="ytFrame" allowfullscreen
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <div id="playerError">
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="#ff0000"><path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0C.488 3.45.029 5.804 0 12c.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0C23.512 20.55 23.971 18.196 24 12c-.029-6.185-.484-8.549-4.385-8.816zM9 16V8l8 4-8 4z"/></svg>
+      <div style="font-size:13px;font-weight:600;color:#fff;">Este video no permite embed</div>
+      <div style="font-size:11px;color:#aaa;line-height:1.6;">El dueño del video desactivó la reproducción externa.</div>
+      <button onclick="openInYouTube()" style="background:#ff0000;color:#fff;border:none;border-radius:100px;padding:10px 22px;font-size:13px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;">▶ Abrir en YouTube</button>
+    </div>
+  </div>
+
+  <div class="player-scroll">
+    <div class="player-title" id="pTitle"></div>
+    <div class="action-row">
+      <div class="pill red" id="pLikes">👍 —</div>
+      <div class="pill" id="pViews">👁 —</div>
+      <div class="pill" id="pDate">📅 —</div>
+    </div>
+    <div class="ch-row">
+      <div class="ch-big-ava" id="pAva"></div>
+      <div>
+        <div class="ch-name" id="pCh"></div>
+        <div class="ch-meta" id="pMeta"></div>
+      </div>
+    </div>
+    <div class="desc-box" id="pDesc" onclick="this.classList.toggle('open')"></div>
+    <div class="related-title">Relacionados</div>
+    <div id="relList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const K = 'AIzaSyCO33IZy5BjrVNvg4L058fxJcrosKihYVA';
+const BASE = 'https://www.googleapis.com/youtube/v3';
+let currentVid = null;
+
+// ── Utilidades ──────────────────────────────────────────────────────────
+async function apiFetch(url) {
+  const r = await fetch(url);
+  const d = await r.json();
+  if (d.error) throw new Error(d.error.message || 'Error de API');
+  return d;
+}
+function extractId(s) {
+  const ps = [/[?&]v=([a-zA-Z0-9_-]{11})/, /youtu\.be\/([a-zA-Z0-9_-]{11})/, /embed\/([a-zA-Z0-9_-]{11})/, /^([a-zA-Z0-9_-]{11})$/];
+  for (const p of ps) { const m = s.match(p); if (m) return m[1]; }
+  return null;
+}
+function parseDur(d) {
+  if (!d) return '';
+  const m = d.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!m) return '';
+  return (m[1] ? m[1]+':' : '') + String(m[2]||0).padStart(2,'0') + ':' + String(m[3]||0).padStart(2,'0');
+}
+function fmtN(n) {
+  n = parseInt(n)||0;
+  if (n>=1e9) return (n/1e9).toFixed(1)+'B';
+  if (n>=1e6) return (n/1e6).toFixed(1)+'M';
+  if (n>=1e3) return (n/1e3).toFixed(1)+'K';
+  return n.toString();
+}
+function ago(d) {
+  if (!d) return '';
+  const days = Math.floor((Date.now()-new Date(d))/864e5);
+  if (days<1) return 'Hoy'; if (days<30) return days+'d'; if (days<365) return Math.floor(days/30)+'m'; return Math.floor(days/365)+'a';
+}
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function enc(s) { return encodeURIComponent(s); }
+function ld(id, on) { document.getElementById('ld-'+id).classList.toggle('on',!!on); }
+function errBox(id, msg) { document.getElementById(id).innerHTML=`<div class="empty"><div class="ei">❌</div><p>${esc(msg)}</p></div>`; }
+let toastT;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(()=>el.classList.remove('show'), 3000);
+}
+
+// ── Frame height ──────────────────────────────────────────────────────────
+function setFH() {
+  const h = Math.round(window.innerWidth * 9/16);
+  document.getElementById('frameWrap').style.height = h+'px';
+  document.getElementById('ytFrame').style.height = h+'px';
+  document.getElementById('playerError').style.height = h+'px';
+}
+setFH();
+window.addEventListener('resize', setFH);
+
+// ── Tabs ──────────────────────────────────────────────────────────────────
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach((el,i) =>
+    el.classList.toggle('active', ['inicio','seo','comp'][i]===t));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-'+t).classList.add('active');
+  document.getElementById('scrollArea').scrollTop = 0;
+}
+
+// ── Búsqueda ──────────────────────────────────────────────────────────────
+document.getElementById('searchInput').addEventListener('keypress', e => { if (e.key==='Enter') doSearch(); });
+async function doSearch() {
+  const q = document.getElementById('searchInput').value.trim();
+  if (!q) return;
+  switchTab('inicio');
+  ld('inicio',1);
+  document.getElementById('videoList').innerHTML = '';
+  try {
+    const d = await apiFetch(`${BASE}/search?part=snippet&q=${enc(q)}&type=video&maxResults=20&key=${K}`);
+    renderList(d.items||[], 'videoList');
+  } catch(e) { errBox('videoList', e.message); }
+  ld('inicio',0);
+}
+
+// ── Trending ──────────────────────────────────────────────────────────────
+(async () => {
+  ld('inicio',1);
+  try {
+    const d = await apiFetch(`${BASE}/videos?part=snippet,statistics,contentDetails&chart=mostPopular&regionCode=DO&maxResults=20&key=${K}`);
+    const items = (d.items||[]).map(v => ({
+      id:{videoId:v.id}, snippet:v.snippet,
+      statistics:v.statistics, contentDetails:v.contentDetails
+    }));
+    renderList(items, 'videoList');
+  } catch(e) { errBox('videoList', e.message); }
+  ld('inicio',0);
+})();
+
+// ── Render lista ──────────────────────────────────────────────────────────
+function renderList(items, cid) {
+  const el = document.getElementById(cid);
+  if (!items.length) { el.innerHTML=`<div class="empty"><div class="ei">😕</div><p>Sin resultados</p></div>`; return; }
+  el.innerHTML = items.map(item => {
+    const id = item.id?.videoId || item.id;
+    const sn = item.snippet||{};
+    const thumb = sn.thumbnails?.high?.url || sn.thumbnails?.medium?.url || '';
+    const ch = (sn.channelTitle||'?').charAt(0).toUpperCase();
+    const dur = item.contentDetails ? parseDur(item.contentDetails.duration) : '';
+    const vw = item.statistics?.viewCount ? fmtN(item.statistics.viewCount)+' vistas · ' : '';
+    return `<div class="video-card" onclick="openPlayer('${id}')">
+      <div class="thumb-wrap">
+        <img src="${thumb}" loading="lazy" onerror="this.style.display='none'"/>
+        ${dur?`<div class="dur-tag">${dur}</div>`:''}
+        <div class="no-ads-tag">🛡 SIN ANUNCIOS</div>
+      </div>
+      <div class="card-bottom">
+        <div class="ch-ava">${ch}</div>
+        <div class="card-text">
+          <div class="card-title">${esc(sn.title||'')}</div>
+          <div class="card-sub">${esc(sn.channelTitle||'')} · ${vw}${ago(sn.publishedAt)}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Player ────────────────────────────────────────────────────────────────
+function openInYouTube() {
+  if (currentVid) window.open('https://www.youtube.com/watch?v='+currentVid, '_blank');
+}
+
+async function openPlayer(vid) {
+  currentVid = vid;
+  document.getElementById('playerOverlay').classList.add('active');
+  document.getElementById('scrollArea').style.overflow = 'hidden';
+  document.getElementById('topTitle').textContent = 'Cargando...';
+  document.getElementById('pTitle').textContent = '';
+  document.getElementById('pDesc').textContent = '';
+  document.getElementById('relList').innerHTML = '';
+  document.getElementById('playerError').classList.remove('show');
+
+  // Cargar iframe
+  const frame = document.getElementById('ytFrame');
+  frame.style.display = 'block';
+  frame.src = `https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&fs=1`;
+
+  toast('🛡️ Sin anuncios');
+
+  try {
+    const d = await apiFetch(`${BASE}/videos?part=snippet,statistics,contentDetails&id=${vid}&key=${K}`);
+    if (d.items && d.items.length) fillPlayer(d.items[0]);
+    try {
+      const r = await apiFetch(`${BASE}/search?part=snippet&relatedToVideoId=${vid}&type=video&maxResults=8&key=${K}`);
+      if (r.items && r.items.length) renderList(r.items, 'relList');
+    } catch(_) {}
+  } catch(e) {
+    document.getElementById('topTitle').textContent = vid;
+  }
+}
+
+function fillPlayer(video) {
+  const sn = video.snippet||{}, st = video.statistics||{};
+  const title = sn.title||'';
+  document.getElementById('topTitle').textContent = title;
+  document.getElementById('pTitle').textContent = title;
+  document.getElementById('pLikes').textContent = '👍 '+fmtN(st.likeCount||0);
+  document.getElementById('pViews').textContent = '👁 '+fmtN(st.viewCount||0);
+  document.getElementById('pDate').textContent = '📅 '+ago(sn.publishedAt);
+  document.getElementById('pAva').textContent = (sn.channelTitle||'?').charAt(0).toUpperCase();
+  document.getElementById('pCh').textContent = sn.channelTitle||'';
+  document.getElementById('pMeta').textContent = fmtN(st.commentCount||0)+' comentarios';
+  document.getElementById('pDesc').textContent = sn.description||'Sin descripción.';
+  document.getElementById('pDesc').classList.remove('open');
+}
+
+function closePlayer() {
+  document.getElementById('playerOverlay').classList.remove('active');
+  document.getElementById('scrollArea').style.overflow = '';
+  document.getElementById('ytFrame').src = '';
+  document.getElementById('playerError').classList.remove('show');
+  currentVid = null;
+}
+
+// ── SEO ───────────────────────────────────────────────────────────────────
+async function doSEO() {
+  const raw = document.getElementById('seoInput').value.trim();
+  if (!raw) return toast('⚠️ Ingresa una URL o ID');
+  const vid = extractId(raw);
+  if (!vid) return toast('⚠️ URL o ID inválido');
+  ld('seo',1);
+  document.getElementById('seoOut').classList.add('hide');
+  try {
+    const d = await apiFetch(`${BASE}/videos?part=snippet,statistics,contentDetails&id=${vid}&key=${K}`);
+    if (!d.items||!d.items.length) throw new Error('Video no encontrado');
+    renderSEO(d.items[0]);
+    document.getElementById('seoOut').classList.remove('hide');
+  } catch(e) { toast('❌ '+e.message); }
+  ld('seo',0);
+}
+
+function renderSEO(video) {
+  const sn=video.snippet||{}, st=video.statistics||{};
+  const title=sn.title||'', desc=sn.description||'', tags=sn.tags||[];
+  const thumb=sn.thumbnails?.maxres?.url||sn.thumbnails?.high?.url||'';
+  let score=0; const checks=[];
+  const tl=title.length, tok=tl>=30&&tl<=70;
+  score+=tok?25:tl>0?12:0;
+  checks.push({l:'Título',v:`${tl} chars`,s:tok?'ok':tl>0?'wn':'bd',m:tok?'✓ Longitud ideal':tl<30?'⚠ Muy corto':'⚠ Muy largo'});
+  const dl=desc.length, dok=dl>=250;
+  score+=dok?25:dl>=80?12:0;
+  checks.push({l:'Descripción',v:`${dl} chars`,s:dok?'ok':dl>=80?'wn':'bd',m:dok?'✓ Buena':dl<80?'✗ Muy corta':'⚠ Mejorable'});
+  const tg=tags.length;
+  score+=tg>=8?20:tg>=3?10:0;
+  checks.push({l:'Tags',v:`${tg}`,s:tg>=8?'ok':tg>=3?'wn':'bd',m:tg>=8?'✓ Buen número':tg<3?'✗ Pocos tags':'⚠ Agrega más'});
+  score+=thumb?15:0;
+  checks.push({l:'Miniatura',v:thumb?'✓ Sí':'✗ No',s:thumb?'ok':'bd',m:thumb?'✓ Activa':'✗ Sin miniatura'});
+  const v=parseInt(st.viewCount||0), lk=parseInt(st.likeCount||0);
+  const rat=v>0?((lk/v)*100).toFixed(2):'0.00';
+  score+=rat>=3?15:rat>=1?8:5;
+  checks.push({l:'Engagement',v:`${rat}%`,s:rat>=3?'ok':rat>=1?'wn':'bd',m:rat>=3?'✓ Excelente':rat>=1?'⚠ Bajo':'✗ Muy bajo'});
+  const circ=263.9, offset=circ-(score/100)*circ;
+  const col=score>=70?'var(--green)':score>=40?'var(--yellow)':'var(--red)';
+  document.getElementById('sArc').style.strokeDashoffset=offset;
+  document.getElementById('sArc').style.stroke=col;
+  document.getElementById('sNum').textContent=score;
+  document.getElementById('sNum').style.color=col;
+  document.getElementById('sTag').textContent=score>=70?'🟢 Excelente SEO':score>=40?'🟡 SEO Mejorable':'🔴 SEO Deficiente';
+  document.getElementById('checkGrid').innerHTML=checks.map(c=>
+    `<div class="check-box"><div class="cl">${c.l}</div><div class="cv">${c.v}</div><div class="cs ${c.s}">${c.m}</div></div>`
+  ).join('');
+  document.getElementById('thumbPrev').innerHTML=thumb?`<img src="${thumb}"/>`:'❌ Sin miniatura';
+  document.getElementById('thumbTip').innerHTML=thumb?'✅ Miniatura activa · Resolución ideal: 1280×720px':'⚠️ Sin miniatura personalizada.';
+  document.getElementById('vData').innerHTML=`
+    <b style="color:var(--text)">Título:</b> ${esc(title)}<br>
+    <b style="color:var(--text)">Canal:</b> ${esc(sn.channelTitle||'')}<br>
+    <b style="color:var(--text)">Publicado:</b> ${new Date(sn.publishedAt).toLocaleDateString('es')}<br>
+    <b style="color:var(--text)">Vistas:</b> ${fmtN(v)}<br>
+    <b style="color:var(--text)">Likes:</b> ${fmtN(lk)}<br>
+    <b style="color:var(--text)">Comentarios:</b> ${fmtN(st.commentCount||0)}<br>
+    <b style="color:var(--text)">Tags (${tg}):</b> ${tg?tags.slice(0,12).join(', ')+(tg>12?'…':''):'—'}<br><br>
+    <b style="color:var(--text)">Descripción:</b><br>${esc((desc||'—').substring(0,400))}${desc.length>400?'…':''}
+  `;
+  toast('✅ Análisis completado');
+}
+
+// ── Competencia ───────────────────────────────────────────────────────────
+async function doComp() {
+  const kw = document.getElementById('compInput').value.trim();
+  if (!kw) return toast('⚠️ Ingresa una palabra clave');
+  ld('comp',1);
+  document.getElementById('compOut').innerHTML = '';
+  try {
+    const sr = await apiFetch(`${BASE}/search?part=snippet&q=${enc(kw)}&type=video&maxResults=10&order=viewCount&key=${K}`);
+    const ids = (sr.items||[]).map(i=>i.id?.videoId).filter(Boolean).join(',');
+    if (!ids) throw new Error('Sin resultados');
+    const vr = await apiFetch(`${BASE}/videos?part=snippet,statistics,contentDetails&id=${ids}&key=${K}`);
+    renderComp(vr.items||[], kw);
+  } catch(e) { toast('❌ '+e.message); errBox('compOut', e.message); }
+  ld('comp',0);
+}
+
+function renderComp(items, kw) {
+  items.sort((a,b)=>parseInt(b.statistics?.viewCount||0)-parseInt(a.statistics?.viewCount||0));
+  const avg = items.reduce((s,i)=>s+parseInt(i.statistics?.viewCount||0),0)/(items.length||1);
+  let html = `<div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:12px;">
+    Top ${items.length} para "<span style="color:var(--accent)">${esc(kw)}</span>"
+    <span style="font-size:11px;font-weight:400;color:var(--muted);display:block;margin-top:3px;">Promedio: ${fmtN(Math.round(avg))} vistas</span></div>`;
+  html += items.map((v,i) => {
+    const sn=v.snippet||{}, st=v.statistics||{};
+    const views=parseInt(st.viewCount||0), likes=parseInt(st.likeCount||0);
+    const rat=views>0?((likes/views)*100).toFixed(2):'0.00';
+    const th=views>avg*2?'high':views>avg?'med':'low';
+    const tl={high:'🔴 Alta amenaza',med:'🟡 Amenaza media',low:'🟢 Baja amenaza'}[th];
+    const thumb=sn.thumbnails?.medium?.url||'';
+    return `<div class="comp-card" onclick="openPlayer('${v.id}')">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <span style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--border);">#${i+1}</span>
+        <span class="t-pill t-${th}">${tl}</span>
+      </div>
+      <div style="display:flex;gap:10px;align-items:flex-start;">
+        <div style="width:90px;flex-shrink:0;border-radius:7px;overflow:hidden;aspect-ratio:16/9;background:var(--surface2);">
+          <img src="${thumb}" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.style.display='none'"/>
+        </div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:12px;font-weight:600;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:3px;">${esc(sn.title||'')}</div>
+          <div style="color:var(--muted);font-size:11px;">${esc(sn.channelTitle||'')} · ${ago(sn.publishedAt)}</div>
+        </div>
+      </div>
+      <div class="met-row">
+        <div class="met-box"><div class="mv">${fmtN(views)}</div><div class="ml">Vistas</div></div>
+        <div class="met-box"><div class="mv">${fmtN(likes)}</div><div class="ml">Likes</div></div>
+        <div class="met-box"><div class="mv">${rat}%</div><div class="ml">Engage</div></div>
+      </div>
+      <div style="font-size:10px;color:var(--muted);margin-top:8px;">💬 ${fmtN(st.commentCount||0)} comentarios · 🏷️ ${(sn.tags||[]).length} tags · ${parseDur(v.contentDetails?.duration)}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('compOut').innerHTML = html;
+}
+</script>
+</body>
+</html>
